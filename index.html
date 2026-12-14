@@ -1362,14 +1362,20 @@ const parse = url => new Promise((resolve, reject) => Papa.parse(url, {
 
 // Live from Google first; if the browser blocks that (ad/privacy blockers), use the snapshot synced into the repo.
 let source = "live from Google Sheets";
-const loadAll = () => Promise.all([parse(SHEET + INCIDENTS_GID + "&t=" + Date.now()), parse(SHEET + SOURCES_GID + "&t=" + Date.now())])
+// Apply the same review gate before building any charts, searches or evidence trails.
+function approvedIncidents(rows) {
+  if (!rows.length || !("Review status" in rows[0])) throw new Error("Missing review status");
+  return rows.filter(r => r["Incident ID"] && (r["Review status"] || "").trim() === "Approved");
+}
+const loadIncidents = url => parse(url).then(approvedIncidents);
+const loadAll = () => Promise.all([loadIncidents(SHEET + INCIDENTS_GID + "&t=" + Date.now()), parse(SHEET + SOURCES_GID + "&t=" + Date.now())])
   .catch(() => {
     source = "from the latest synced copy of the sheet";
-    return Promise.all([parse("data/incidents.csv?t=" + Date.now()), parse("data/sources.csv?t=" + Date.now())]);
+    return Promise.all([loadIncidents("data/incidents.csv?t=" + Date.now()), parse("data/sources.csv?t=" + Date.now())]);
   });
 
 loadAll().then(([incidents, sources]) => {
-  data = incidents.filter(r => r["Incident ID"]);
+  data = incidents;
   for (const r of data) {
     r._sources = sources.filter(s => s["Incident ID"] === r["Incident ID"] && /^https?:\/\//.test(s.URL || ""));
     // Searchable text for the Sources column
