@@ -842,6 +842,17 @@ const tierOf = r => ROLE_ORDER.find(role => r._sources.some(s => (s["Source role
 const originsOf = r => new Set(r._sources.map(s => (s["Evidence origin"] || "").trim().toLowerCase()).filter(Boolean));
 const hasAfter = () => data.some(r => (r["Response type"] || "").trim());
 const responsesOf = r => (r["Response type"] || "").split(";").map(v => v.trim()).filter(Boolean);
+const RESP_BUCKETS = [
+  ["Criminal charges / arrests", /arrest|criminal|charge|sentenc|guilty|forfeit|seizure|law enforcement|police report/i],
+  ["Lawsuit", /lawsuit|legal proceeding|complaint/i],
+  ["Regulatory / government action", /regulat|administrative|government|state emergency|national guard|authority/i],
+  ["Compensation", /compensat|restitution/i],
+  ["Investigation", /investigat|forensic|analysis|threat research|exposure validation|review/i],
+  ["Accounts banned / takedown", /ban|removal|remov|takedown|shutdown|suspen|block|restrict|disablement|routing stopped|deployment limits/i],
+  ["Affected parties notified", /notif|notice|disclos|communicat|guidance|advisor|alert|apolog|correction|retraction|information sharing/i],
+  ["Company fix / safeguards", /fix|patch|harden|safeguard|detect|monitor|guardrail|mitigat|policy|training|isolat|rebuild|rotat|revo|credential|mfa|multi-factor|contain|restor|filter|checkpoint|scope|signing|security|prompt|grading|testing|remediat|intervention|incident response|continuity|cleanup|controls|reset/i],
+];
+const respBucket = t => (RESP_BUCKETS.find(([, re]) => re.test(t)) || ["Other"])[0];
 let tierFilter = null, trailQuery = "", trailLimit = 20, openTrails = new Set();
 
 function renderEvidence() {
@@ -914,8 +925,11 @@ function renderEvidence() {
     document.getElementById("ev-legal").textContent =
       `Of ${researched.length} incidents with researched follow-up, ${legal} (${rpct(legal)}%) led to a lawsuit or regulatory action and ${resolved} (${rpct(resolved)}%) are documented as resolved.`;
     const types = {};
-    for (const r of data) for (const t of responsesOf(r)) if (!/none/i.test(t)) types[t] = (types[t] || 0) + 1;
-    const tItems = Object.entries(types).sort((a, b) => b[1] - a[1]).map(([label, k]) => ({ label, n: k, color: "#c0533f" }));
+    for (const r of data) {
+      const b = new Set(responsesOf(r).filter(t => !/none|unknown|not confirmed/i.test(t)).map(respBucket));
+      for (const t of b) types[t] = (types[t] || 0) + 1;
+    }
+    const tItems = Object.entries(types).sort((a, b) => (a[0] === "Other") - (b[0] === "Other") || b[1] - a[1]).map(([label, k]) => ({ label, n: k, color: "#c0533f" }));
     barRows(document.getElementById("ev-resp"), tItems, Math.max(1, ...tItems.map(i => i.n)));
     const st = {};
     for (const r of researched) { const v = (r["Response status"] || "").trim() || "Unknown"; st[v] = (st[v] || 0) + 1; }
