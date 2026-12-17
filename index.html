@@ -209,7 +209,7 @@
   a.st-title:hover { border-bottom-color: currentColor; }
   .steps p { margin: 4px 0 0; font-size: 13.5px; line-height: 1.55; color: var(--fg); max-width: 80ch; }
   .latest { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-  .latest li { display: grid; grid-template-columns: 10px 1fr auto; gap: 14px; align-items: start; padding: 14px 4px;
+  .latest li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 14px 4px;
                border-bottom: 1px solid var(--line); cursor: pointer; transition: background .15s; }
   .latest li:hover { background: #fffdf980; }
   .latest i { width: 8px; height: 8px; border-radius: 50%; transform: translateY(-1px); }
@@ -217,7 +217,7 @@
   .latest i { margin-top: 7px; }
   .latest p { margin: 3px 0 0; font-size: 13px; color: var(--muted); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
   .latest small { text-align: right; line-height: 1.6; }
-  .latest small { font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .latest small { font-size: 13px; color: var(--muted); max-width: 320px; }
   .more { display: inline-block; margin-top: 14px; font-size: 13px; color: var(--fg); text-decoration: none; border-bottom: 1px solid var(--line); }
   .more:hover { border-bottom-color: var(--fg); }
   .tip { position: fixed; pointer-events: none; background: #5a564f; color: #fffdf9; font-size: 13px; padding: 14px 16px;
@@ -1019,7 +1019,8 @@ function renderLatest() {
     const sum = document.createElement("p"); sum.textContent = r["Incident summary"] || "";
     body.append(t, sum);
     const meta = document.createElement("small");
-    const where = countriesOf(r).join(", ");
+    const cs = countriesOf(r), where = cs.length > 2 ? `${cs.length} countries` : cs.join(", ");
+    meta.title = cs.join(", ");
     meta.append(fmtDate(d), document.createElement("br"),
       `${companyGroup(r)}${where ? " · " + where : ""} · ${r._sources.length} source${r._sources.length === 1 ? "" : "s"}`);
     li.append(dot, body, meta);
